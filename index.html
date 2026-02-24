@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memorama</title>
+    <style>
+        * {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 97vh;
+        }
+
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        .grid-item {
+            width: 100px;
+            height: 100px;
+            border-radius: 20px;
+            background: linear-gradient(42deg, rgba(131, 58, 180, 1) 0%, rgba(253, 29, 29, 1) 50%, rgba(252, 176, 69, 1) 100%);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .grid-item:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .grid-item.matched {
+            transform: scale(1.05);
+            cursor: default;
+            opacity: 0.85;
+        }
+
+        .ultra-container {
+            display: flex;
+            justify-content: center;
+            text-align: center;
+            gap: 50px;
+        }
+
+        .info {
+            gap: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #timer,
+        #turnos,
+        #tamano,
+        #gridSize {
+            background: rgba(255, 255, 255, 0.85);
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #333;
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #gridSize {
+            margin-top: 3vh;
+        }
+
+        #reset {
+            background: linear-gradient(42deg, rgba(131, 58, 180, 1) 0%, rgba(253, 29, 29, 1) 50%, rgba(252, 176, 69, 1) 100%);
+            cursor: pointer;
+            padding: 20px;
+            color: white;
+            border-radius: 20px;
+            border: transparent;
+            font-weight: bold;
+            font-size: 3vh;
+            margin-top: auto;
+            margin-top: 2vh;
+            width: 100%;
+        }
+
+        #reset:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        #reset:active {
+            transform: scale(0.95);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="ultra-container">
+        <div class="info">
+            <p id="timer">Tiempo: <br><br> 0</p>
+            <p id="turnos">Turnos: <br> <br>0</p>
+            <p id="tamano">Tamaño del tablero:
+                <select id="gridSize">
+                    <option value="2">2x2</option>
+                    <option value="4">4x4</option>
+                    <option value="6">6x6</option>
+                </select>
+            </p>
+            <button type="button" onclick="reset()" id="reset">Reiniciar Juego</button>
+        </div>
+
+        <div class="container">
+            <div id="grid"></div>
+        </div>
+    </div>
+
+    <script src="jquery-3.4.1.js"></script>
+    <script>
+        start(parseInt(document.getElementById("gridSize").value));
+        game();
+
+        const gridSizeSelect = document.getElementById("gridSize");
+        gridSizeSelect.addEventListener("change", () => {
+            const newSize = parseInt(gridSizeSelect.value);
+            if (!isNaN(newSize)) {
+                stopTimer();
+                seconds = 0;
+                turnos = 0;
+                selectorTurnos.innerHTML = "Turnos: <br><br>0";
+                start(newSize);
+                game();
+                timerInterval = setInterval(myTimer, 1000);
+            }
+        });
+
+        var selectorTurnos = document.getElementById("turnos");
+
+        function game() {
+            let turnos = 0;
+            let pointer = 0;
+            let lock = false;
+            let frutaClicked;
+
+            $(document).ready(function () {
+                $(".grid-item").click(function () {
+                    if ($(this).is(frutaClicked) || lock) return;
+
+                    if ($(this).hasClass("matched")) {
+                        return;
+                    }
+
+                    $(this).css("background", "transparent");
+                    $(this).children().fadeIn("fast");
+
+                    if (pointer === 0) {
+                        frutaClicked = $(this);
+                        pointer++;
+                    } else {
+                        if (frutaClicked.children().attr("id") === $(this).children().attr("id")) {
+                            frutaClicked.addClass("matched");
+                            $(this).addClass("matched");
+                            $(this).off("click");
+                            frutaClicked.children().off("click");
+                            $(frutaClicked).css({
+                                "cursor": "default"
+                            });
+                            $(this).css({
+                                "cursor": "default"
+                            });
+                        } else {
+                            lock = true;
+
+                            setTimeout(() => {
+                                lock = false;
+                                frutaClicked.children().hide();
+                                $(this).children().hide();
+
+                                $(frutaClicked).css({
+                                    "background-color": "#833AB4",
+                                    "background-image": "linear-gradient(42deg, rgba(131,58,180,1) 0%, rgba(253,29,29,1) 50%, rgba(252,176,69,1) 100%)"
+                                });
+                                $(this).css({
+                                    "background-color": "#833AB4",
+                                    "background-image": "linear-gradient(42deg, rgba(131,58,180,1) 0%, rgba(253,29,29,1) 50%, rgba(252,176,69,1) 100%)"
+                                });
+                            }, 500);
+                        }
+                        turnos++;
+                        selectorTurnos.innerHTML = "Turnos: <br><br>" + turnos;
+                        pointer = 0;
+                    }
+                    checkWin(turnos, seconds);
+                });
+            });
+        }
+
+        // el numero de frutas debe ser igual a la mitad del tamaño del grid
+        function start(size = 6) {
+            const frutasDisponibles = [
+                "aguacate", "arandano", "cereza", "coco", "durazno", "fresa",
+                "kiwi", "lima", "mango", "manzana_roja", "manzana_verde",
+                "melon", "naranja", "pera", "piña", "platano", "sandia", "uva"
+            ];
+
+            // calcular total de cartas
+            const totalCards = size * size;
+            const totalPairs = totalCards / 2;
+            const frutas = frutasDisponibles.slice(0, totalPairs); // solo usar las necesarias
+
+            // matriz size x size
+            const memoramaArray = [];
+            for (let i = 0; i < size; i++) memoramaArray[i] = [];
+
+            let posiciones = [];
+            for (let fila = 0; fila < size; fila++) {
+                for (let col = 0; col < size; col++) {
+                    posiciones.push({ fila, col });
+                }
+            }
+
+            shuffle(posiciones);
+
+            for (let i = 0; i < totalPairs; i++) {
+                const pos1 = posiciones.pop();
+                const pos2 = posiciones.pop();
+
+                memoramaArray[pos1.fila][pos1.col] = frutas[i];
+                memoramaArray[pos2.fila][pos2.col] = frutas[i];
+            }
+
+            const grid = document.getElementById("grid");
+            // limpiar grid para reset
+            grid.innerHTML = "";
+
+            // ajustar tamaño de cartas según grid
+            const cardSize = Math.floor(600 / size);
+
+            let imgSize;
+
+            let gridGap;
+            let gridSize = $("#gridSize").val();
+
+            switch (parseInt(gridSize)) {
+                case 2:
+                    gridGap = 20;
+                    imgSize = 350;
+                    break;
+                case 4:
+                    gridGap = 15;
+                    imgSize = 150;
+                    break;
+                case 6:
+                    gridGap = 10;
+                    imgSize = 100;
+                    break;
+            }
+
+            $("#grid").css("gap", gridGap + "px");
+
+            memoramaArray.forEach(fila => {
+                fila.forEach(fruta => {
+                    const item = document.createElement("div");
+                    item.classList.add("grid-item");
+                    item.style.width = cardSize + "px";
+                    item.style.height = cardSize + "px";
+
+                    const img = document.createElement("img");
+                    img.src = "img/" + fruta + ".png";
+                    img.id = fruta;
+                    img.style.width = imgSize + "px";
+                    img.style.height = imgSize + "px";
+
+                    item.appendChild(img);
+                    grid.appendChild(item);
+                });
+            });
+
+            // ajustar grid template
+            grid.style.gridTemplateColumns = "repeat(" + size + ", " + cardSize + "px)";
+
+            $("img").hide();
+        }
+
+        // barajear
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                let j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function reset() {
+            let userInput = confirm("¿Estás seguro?");
+
+            if (userInput) {
+                turnos = 0;
+                seconds = 0;
+                selectorTurnos.innerHTML = "Turnos: <br><br>" + turnos;
+                clearInterval(timerInterval);
+                timerInterval = setInterval(myTimer, 1000);
+                start(parseInt(document.getElementById("gridSize").value));
+                game();
+            }
+        }
+
+        function checkWin(turnos, tiempo) {
+            if ($(".grid-item.matched").length === $(".grid-item").length) {
+                // timeout para que se muestre despues de cambios en grid memorama
+                setTimeout(() => {
+                    alert('¡Felicidades! ㋡ , ganaste en ' + tiempo + ' segundos y ' + turnos + ' turnos');
+                    stopTimer();
+                }, 500);
+            }
+        }
+
+        var timerInterval = setInterval(myTimer, 1000);
+        let seconds = 0;
+
+        function myTimer() {
+            seconds++;
+            document.getElementById("timer").innerHTML = "Tiempo: <br><br>" + seconds;
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+    </script>
+
+</body>
+
+</html>
